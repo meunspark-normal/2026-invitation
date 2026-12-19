@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>2026 전남대학교 송년음악회 초대장</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
 
@@ -16,6 +16,9 @@
       --input-font-size: 16px;
       --input-scale: 0.7813;
       --input-inv-scale: 128%;
+
+      --kb-scale: 1;
+      --kb-y: 0px;
 
       --front-area-width: 70%;
       --front-area-bottom: 5.2%;
@@ -71,6 +74,20 @@
           #220206 100%);
       background-attachment: fixed;
       color: #1f2430;
+    }
+
+    @media (pointer: coarse) {
+      * {
+        touch-action: manipulation;
+      }
+      html, body {
+        position: fixed;
+        inset: 0;
+        height: var(--app-height);
+        max-height: var(--app-height);
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
     }
 
     .ambient-lights {
@@ -272,6 +289,24 @@
         transform 1.2s cubic-bezier(0.22, 1, 0.36, 1),
         clip-path 1.0s cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 1.2s ease;
+    }
+    body.step-expand.intro-done .invitation-card {
+      clip-path: none;
+      will-change: auto;
+      transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.32s ease;
+    }
+    body.step-expand.keyboard-open .stage {
+      overflow: visible;
+    }
+    body.step-expand.keyboard-open .invitation-card {
+      clip-path: none;
+      will-change: auto;
+      transform: translateY(var(--kb-y)) scale(var(--kb-scale));
+      transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.32s ease;
     }
 
     .card-face {
@@ -779,26 +814,179 @@
     const summaryPhone4El = document.getElementById('summaryPhone4');
     const summaryTicketsEl = document.getElementById('summaryTickets');
 
-    let lastWidth = window.innerWidth;
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    let lastWidth = window.innerWidth;
+    let baseViewportHeight = window.innerHeight;
+    let isKeyboardOpen = false;
+    let keyboardConfirmed = false;
+    let lastFocusTime = 0;
+    let focusOutTimer = null;
+    let kbSyncTimers = [];
+
+    function clearKbSyncTimers() {
+      kbSyncTimers.forEach((t) => clearTimeout(t));
+      kbSyncTimers = [];
+    }
+
+    function isKeyboardInput(el) {
+      return el === guestNameInput || el === phone4Input;
+    }
 
     function updateViewportHeight() {
-      rootStyle.setProperty('--app-height', `${window.innerHeight}px`);
+      const h = window.innerHeight;
+      baseViewportHeight = window.visualViewport ? Math.max(h, window.visualViewport.height) : h;
+      rootStyle.setProperty('--app-height', `${h}px`);
+    }
+
+    function syncKeyboardMetrics() {
+      if (!isCoarsePointer || !isKeyboardOpen || cardEl.classList.contains('is-submitted')) return;
+
+      const cardW = cardEl.offsetWidth;
+      const cardH = cardEl.offsetHeight;
+      if (!cardW || !cardH) return;
+
+      const vv = window.visualViewport;
+      const rawVvH = vv ? vv.height : window.innerHeight;
+      const vvTop = vv ? vv.pageTop : (window.scrollY || 0);
+      const vw = vv ? vv.width : window.innerWidth;
+      const heightDrop = baseViewportHeight - rawVvH;
+
+      let effectiveVvH;
+      if (heightDrop > 95) {
+        keyboardConfirmed = true;
+        effectiveVvH = rawVvH;
+      } else if (keyboardConfirmed && heightDrop < 75 && Date.now() - lastFocusTime > 400) {
+        exitKeyboardMode(true);
+        return;
+      } else {
+        effectiveVvH = baseViewportHeight * (isIOS ? 0.53 : 0.56);
+      }
+
+      const bottomPad = isIOS
+        ? Math.min(82, Math.max(52, effectiveVvH * 0.185))
+        : Math.min(44, Math.max(20, effectiveVvH * 0.10));
+      const usableH = Math.max(180, effectiveVvH - bottomPad);
+      const maxScaleByHeight = usableH / (cardH * 0.37);
+      const targetScaleByWidth = (vw * 1.23) / cardW;
+      const kbScale = Math.max(1.06, Math.min(1.38, targetScaleByWidth, maxScaleByHeight));
+
+      const naturalCenterY = cardEl.offsetTop + cardH * 0.5;
+      const centeredCardBottom = vvTop + usableH * 0.5 + 0.235 * cardH * kbScale;
+      const finalCardBottom = Math.min(centeredCardBottom, vvTop + usableH);
+      const kbY = finalCardBottom - naturalCenterY - 0.5 * cardH * kbScale;
+
+      rootStyle.setProperty('--kb-scale', kbScale.toFixed(4));
+      rootStyle.setProperty('--kb-y', `${kbY.toFixed(1)}px`);
+    }
+
+    function enterKeyboardMode() {
+      if (!isCoarsePointer || cardEl.classList.contains('is-submitted')) return;
+      clearTimeout(focusOutTimer);
+      clearKbSyncTimers();
+      lastFocusTime = Date.now();
+      isKeyboardOpen = true;
+      document.body.classList.add('intro-done', 'keyboard-open');
+      syncKeyboardMetrics();
+      kbSyncTimers.push(
+        setTimeout(syncKeyboardMetrics, 80),
+        setTimeout(syncKeyboardMetrics, 220),
+        setTimeout(syncKeyboardMetrics, 420)
+      );
+    }
+
+    function exitKeyboardMode(blurActive) {
+      clearTimeout(focusOutTimer);
+      clearKbSyncTimers();
+      isKeyboardOpen = false;
+      keyboardConfirmed = false;
+      document.body.classList.remove('keyboard-open');
+      rootStyle.setProperty('--kb-scale', '1');
+      rootStyle.setProperty('--kb-y', '0px');
+      if (blurActive && document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      window.scrollTo(0, 0);
+      setTimeout(() => window.scrollTo(0, 0), 60);
     }
 
     updateViewportHeight();
 
+    if (isCoarsePointer) {
+      const preventGesture = (e) => e.preventDefault();
+      document.addEventListener('gesturestart', preventGesture, { passive: false });
+      document.addEventListener('gesturechange', preventGesture, { passive: false });
+      document.addEventListener('gestureend', preventGesture, { passive: false });
+
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+          return;
+        }
+        if (!e.target.closest('input')) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      rsvpForm.addEventListener('focusin', (e) => {
+        if (isKeyboardInput(e.target)) {
+          enterKeyboardMode();
+        }
+      });
+
+      rsvpForm.addEventListener('focusout', (e) => {
+        if (!isKeyboardInput(e.target)) return;
+        clearTimeout(focusOutTimer);
+        focusOutTimer = setTimeout(() => {
+          if (!isKeyboardInput(document.activeElement)) {
+            exitKeyboardMode(false);
+          }
+        }, 120);
+      });
+
+      [guestNameInput, phone4Input].forEach((inputEl) => {
+        inputEl.addEventListener('click', () => {
+          if (!isKeyboardOpen) enterKeyboardMode();
+        });
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          if (!isKeyboardOpen && !isKeyboardInput(document.activeElement)) {
+            if (window.innerWidth === lastWidth && window.visualViewport.height > baseViewportHeight) {
+              baseViewportHeight = window.visualViewport.height;
+              rootStyle.setProperty('--app-height', `${Math.round(baseViewportHeight)}px`);
+            }
+            return;
+          }
+          if (!isKeyboardOpen && isKeyboardInput(document.activeElement) && baseViewportHeight - window.visualViewport.height > 95) {
+            enterKeyboardMode();
+            return;
+          }
+          syncKeyboardMetrics();
+        });
+        window.visualViewport.addEventListener('scroll', () => {
+          if (isKeyboardOpen) syncKeyboardMetrics();
+        });
+      }
+    }
+
     window.addEventListener('resize', () => {
       if (!isCoarsePointer || window.innerWidth !== lastWidth) {
         lastWidth = window.innerWidth;
+        if (isCoarsePointer) exitKeyboardMode(true);
         updateViewportHeight();
       }
       syncCardEnvelopeMetrics();
+      if (isKeyboardOpen) syncKeyboardMetrics();
     });
 
     window.addEventListener('orientationchange', () => {
       setTimeout(() => {
         lastWidth = window.innerWidth;
+        exitKeyboardMode(true);
         updateViewportHeight();
         syncCardEnvelopeMetrics();
       }, 150);
@@ -909,6 +1097,7 @@
       setTimeout(() => document.body.classList.add('step-extract'), 1450);
       setTimeout(() => document.body.classList.add('step-env-hide'), 2650);
       setTimeout(() => document.body.classList.add('step-expand'), 2800);
+      setTimeout(() => document.body.classList.add('intro-done'), 4050);
     }
 
     let animationStarted = false;
@@ -958,10 +1147,7 @@
         return;
       }
 
-      if (document.activeElement && typeof document.activeElement.blur === 'function') {
-        document.activeElement.blur();
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      exitKeyboardMode(true);
 
       const payload = {
         name,
