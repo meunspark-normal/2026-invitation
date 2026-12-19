@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2026 전남대학교 송년음악회 초대장</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+
+  <style>
+    :root {
+      --app-height: 100svh;
+      --card-ratio: 0.7071;
+      --ui-scale: 1;
+      --front-scale-ratio: 1;
+
+      --input-font-size: 16px;
+      --input-scale: 0.7813;
+      --input-inv-scale: 128%;
+
+      --front-area-width: 70%;
+      --front-area-bottom: 5.2%;
+      --front-area-left: 50%;
+      --table-col-label: 35%;
+      --table-col-input: 65%;
+
+      --table-label-color: #e4edf8;
+      --table-input-color: #ffffff;
+      --table-border-color: rgba(182, 208, 240, 0.20);
+
+      --back-area-bottom: 48.5%;
+      --back-area-left: 50%;
+      --back-area-width: 86%;
+      --back-text-color: #2e3033;
+
+      --env-w: min(72vw, 310px);
+      --env-h: calc(var(--env-w) * 0.6774);
+      --card-small-scale: 0.54;
+      --y-inside: 110px;
+      --clip-inside: 53%;
+      --y-extract: -82px;
+      --clip-extract: 4%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: var(--app-height);
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        linear-gradient(130deg,
+          rgba(255, 205, 205, 0.14) 0%,
+          rgba(255, 255, 255, 0.07) 24%,
+          rgba(110, 5, 18, 0.18) 52%,
+          rgba(255, 155, 160, 0.10) 76%,
+          rgba(28, 2, 6, 0.42) 100%),
+        radial-gradient(ellipse at 50% 26%,
+          #cf2937 0%,
+          #a31623 32%,
+          #730c16 64%,
+          #3b050b 88%,
+          #220206 100%);
+      background-attachment: fixed;
+      color: #1f2430;
+    }
+
+    .ambient-lights {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .ambient-lights::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 195, 195, 0.16) 0%, rgba(255, 195, 195, 0) 54%),
+        repeating-linear-gradient(
+          115deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+    .bokeh {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 226, 182, 0.22) 0%, rgba(255, 170, 160, 0.06) 45%, rgba(255, 226, 182, 0) 72%);
+      animation: floatBokeh 12s ease-in-out infinite alternate;
+    }
+    .bokeh:nth-child(1) { width: 300px; height: 300px; top: 6%; left: 8%; animation-duration: 13s; }
+    .bokeh:nth-child(2) { width: 240px; height: 240px; bottom: 10%; right: 8%; animation-duration: 16s; animation-delay: -3s; }
+    .bokeh:nth-child(3) { width: 180px; height: 180px; top: 56%; left: 72%; animation-duration: 11s; animation-delay: -5s; }
+
+    @keyframes floatBokeh {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+      100% { transform: translate(15px, -25px) scale(1.12); opacity: 0.9; }
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: var(--app-height);
+      min-height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 1;
+      perspective: 1400px;
+    }
+
+    body.no-transition *,
+    body.no-transition *::before,
+    body.no-transition *::after {
+      transition: none !important;
+    }
+
+    .env-layer {
+      position: absolute;
+      width: var(--env-w);
+      height: var(--env-h);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition:
+        transform 1.05s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.95s ease;
+    }
+    .envelope-back-layer { z-index: 1; }
+    .envelope-front-layer { z-index: 4; }
+    .envelope-flap-layer {
+      z-index: 6;
+      perspective: 1100px;
+      perspective-origin: 50% 0%;
+    }
+
+    .env-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #eae6de 0%, #dcd7ce 100%);
+      border-radius: 6px;
+      box-shadow: 0 30px 68px rgba(24, 0, 5, 0.62), 0 6px 20px rgba(40, 0, 8, 0.36);
+    }
+
+    .env-pocket {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      filter: drop-shadow(0 -2px 5px rgba(0, 0, 0, 0.06));
+    }
+    .env-pocket::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #ffffff 0%, #f5f3ee 100%);
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+    }
+    .env-pocket::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(225deg, #ffffff 0%, #f1efe9 100%);
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+    }
+    .env-bottom-fold {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, #fcfbf9 0%, #ffffff 90%);
+      clip-path: polygon(0 100%, 50% 46%, 100% 100%);
+      filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.07));
+    }
+
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 58%;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 1.1s cubic-bezier(0.45, 0, 0.55, 1);
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.12));
+    }
+    .env-flap-shape {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff 0%, #f6f4ef 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transition: background 0.2s ease;
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 54%;
+      left: 50%;
+      width: 42px;
+      height: 42px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d6b77c, #9e7b42);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .wax-seal img {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .invitation-card {
+      position: relative;
+      width: min(92vw, calc(var(--app-height) * 0.9 * var(--card-ratio)));
+      aspect-ratio: var(--card-ratio);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #081836;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.38);
+      z-index: 2;
+      transform: translateY(var(--y-inside)) scale(var(--card-small-scale));
+      clip-path: inset(0 0 var(--clip-inside) 0 round 8px);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, clip-path;
+      transition:
+        transform 1.2s cubic-bezier(0.38, 0, 0.22, 1),
+        clip-path 1.2s cubic-bezier(0.38, 0, 0.22, 1),
+        box-shadow 1.2s ease,
+        opacity 0.4s ease;
+    }
+
+    body.step-ready .invitation-card { opacity: 1; }
+    body.step-open .env-flap { transform: rotateX(180deg); }
+    body.step-open .wax-seal { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+    body.step-flap-behind .envelope-flap-layer { z-index: 1; }
+    body.step-flap-behind .env-flap-shape {
+      background: linear-gradient(180deg, #e5e0d7 0%, #dad4c9 100%);
+    }
+    body.step-extract .invitation-card {
+      transform: translateY(var(--y-extract)) scale(var(--card-small-scale));
+      clip-path: inset(0 0 var(--clip-extract) 0 round 8px);
+    }
+    body.step-env-hide .env-layer {
+      transform: translate(-50%, 34vh) scale(0.95);
+      opacity: 0;
+    }
+    body.step-expand .invitation-card {
+      z-index: 10;
+      transform: translateY(0) scale(1);
+      clip-path: inset(0 0 0% 0 round 10px);
+      pointer-events: auto;
+      box-shadow: 0 28px 72px rgba(18, 0, 4, 0.62);
+      transition:
+        transform 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+        clip-path 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 1.2s ease;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .face-front {
+      opacity: 1;
+      visibility: visible;
+      z-index: 2;
+      background: radial-gradient(ellipse at 50% 35%, #0c2652 0%, #071735 70%, #040d21 100%);
+    }
+
+    .face-back {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 3;
+      background: #f7f0e4;
+    }
+
+    .invitation-card.is-submitted .face-front {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .invitation-card.is-submitted .face-back {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .design-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .face-front.has-image .design-img,
+    .face-back.has-image .design-img {
+      display: block;
+    }
+
+    .front-form-overlay {
+      position: absolute;
+      left: var(--front-area-left);
+      bottom: var(--front-area-bottom);
+      transform: translateX(-50%);
+      width: var(--front-area-width);
+      z-index: 5;
+    }
+
+    .rsvp-form {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      gap: calc(8px * var(--ui-scale) * var(--front-scale-ratio));
+    }
+
+    .table-vignette-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: calc(7px * var(--ui-scale));
+      overflow: hidden;
+      background: radial-gradient(
+        ellipse 78% 122% at 65% 50%,
+        rgba(64, 110, 172, 0.56) 0%,
+        rgba(42, 78, 132, 0.64) 46%,
+        rgba(18, 38, 76, 0.80) 78%,
+        rgba(7, 17, 40, 0.92) 100%
+      );
+      border: 1px solid rgba(208, 224, 248, 0.24);
+      box-shadow:
+        0 calc(10px * var(--ui-scale)) calc(24px * var(--ui-scale)) rgba(2, 8, 22, 0.50),
+        inset 0 1px 0 rgba(236, 222, 188, 0.18);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    #faceFront .table-vignette-wrap tr > :first-child {
+      background: rgba(6, 16, 38, 0.10);
+    }
+
+    #faceFront .table-vignette-wrap tr > :last-child {
+      background: transparent;
+    }
+
+    .table-vignette-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 78% 120% at 65% 50%,
+        rgba(5, 14, 34, 0) 44%,
+        rgba(5, 14, 34, 0.16) 68%,
+        rgba(3, 10, 26, 0.44) 92%,
+        rgba(2, 8, 22, 0.56) 100%
+      );
+      z-index: 2;
+    }
+
+    .rsvp-table {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      border-spacing: 0;
+    }
+
+    .rsvp-table col.col-label {
+      width: var(--table-col-label);
+    }
+
+    .rsvp-table col.col-input {
+      width: var(--table-col-input);
+    }
+
+    .rsvp-table tr + tr th,
+    .rsvp-table tr + tr td {
+      border-top: 1px solid var(--table-border-color);
+    }
+
+    .rsvp-table tr {
+      transition: background-color 0.2s ease;
+    }
+
+    .rsvp-table tr:focus-within {
+      background-color: rgba(146, 186, 240, 0.09);
+    }
+
+    .rsvp-table th {
+      height: calc(30px * var(--ui-scale) * var(--front-scale-ratio));
+      padding: 0 calc(6px * var(--ui-scale));
+      background: linear-gradient(
+        90deg,
+        rgba(8, 23, 52, 0.72) 0%,
+        rgba(34, 68, 120, 0.52) 65%,
+        rgba(48, 86, 144, 0.42) 100%
+      );
+      border-right: 1px solid var(--table-border-color);
+      color: var(--table-label-color);
+      font-size: calc(11.2px * var(--ui-scale) * var(--front-scale-ratio));
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(3, 10, 24, 0.55);
+    }
+
+    .rsvp-table td {
+      height: calc(30px * var(--ui-scale) * var(--front-scale-ratio));
+      padding: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(214, 230, 252, 0.14) 0%,
+        rgba(176, 204, 242, 0.09) 62%,
+        rgba(9, 24, 54, 0.48) 100%
+      );
+      vertical-align: middle;
+    }
+
+    .input-scale-box {
+      position: relative;
+      width: 100%;
+      height: calc(30px * var(--ui-scale) * var(--front-scale-ratio));
+      overflow: hidden;
+    }
+
+    .cell-input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: var(--input-inv-scale);
+      height: var(--input-inv-scale);
+      min-width: 0;
+      padding: 0 calc(10px * var(--ui-scale));
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--table-input-color);
+      font-family: inherit;
+      font-size: var(--input-font-size);
+      font-weight: 500;
+      text-align: center;
+      outline: none;
+      transform: scale(var(--input-scale));
+      transform-origin: top left;
+      text-shadow: 0 1px 2px rgba(3, 10, 24, 0.45);
+    }
+
+    .cell-input::placeholder {
+      color: rgba(206, 222, 245, 0.46);
+      font-weight: 400;
+    }
+
+    .cell-input:-webkit-autofill,
+    .cell-input:-webkit-autofill:hover,
+    .cell-input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #ffffff;
+      -webkit-box-shadow: 0 0 0 1000px rgba(20, 44, 84, 0.01) inset;
+      transition: background-color 9999s ease-out 0s;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: calc(30px * var(--ui-scale) * var(--front-scale-ratio));
+    }
+
+    .step-btn {
+      flex: 0 0 calc(32px * var(--ui-scale));
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: rgba(226, 236, 250, 0.88);
+      font-family: inherit;
+      font-size: calc(15px * var(--ui-scale) * var(--front-scale-ratio));
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .step-btn:active {
+      background-color: rgba(190, 214, 246, 0.16);
+      color: #ffffff;
+    }
+
+    .ticket-scale-box {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .ticket-input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: var(--input-inv-scale);
+      height: var(--input-inv-scale);
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--table-input-color);
+      font-family: inherit;
+      font-size: var(--input-font-size);
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      transform: scale(var(--input-scale));
+      transform-origin: top left;
+      -moz-appearance: textfield;
+      text-shadow: 0 1px 2px rgba(3, 10, 24, 0.45);
+    }
+
+    .ticket-input::-webkit-outer-spin-button,
+    .ticket-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .submit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      height: calc(29px * var(--ui-scale) * var(--front-scale-ratio));
+      padding: 0 calc(18px * var(--ui-scale));
+      border-radius: calc(5px * var(--ui-scale));
+      border: 1px solid rgba(228, 206, 160, 0.44);
+      background:
+        radial-gradient(ellipse at 50% 35%,
+          rgba(56, 94, 150, 0.72) 0%,
+          rgba(18, 40, 80, 0.88) 72%,
+          rgba(8, 20, 46, 0.95) 100%);
+      box-shadow:
+        0 calc(6px * var(--ui-scale)) calc(16px * var(--ui-scale)) rgba(2, 8, 22, 0.48),
+        inset 0 0 calc(12px * var(--ui-scale)) rgba(4, 12, 28, 0.50),
+        inset 0 1px 0 rgba(242, 224, 184, 0.25);
+      color: #f4e6c6;
+      font-family: inherit;
+      font-size: calc(11.8px * var(--ui-scale) * var(--front-scale-ratio));
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .submit-btn:hover {
+      border-color: rgba(238, 218, 174, 0.68);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.985);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .back-summary-overlay {
+      position: absolute;
+      left: var(--back-area-left);
+      bottom: var(--back-area-bottom);
+      transform: translateX(-50%);
+      width: var(--back-area-width);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(8px * var(--ui-scale));
+      text-align: center;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.9s ease 0.35s;
+    }
+
+    .invitation-card.is-submitted .back-summary-overlay {
+      opacity: 1;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(12px * var(--ui-scale));
+      width: 100%;
+      font-size: calc(15px * var(--ui-scale));
+      color: var(--back-text-color);
+      white-space: nowrap;
+    }
+
+    .summary-label {
+      font-size: 0.88em;
+      opacity: 0.75;
+      font-weight: 500;
+    }
+
+    .summary-value {
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-lights" aria-hidden="true">
+    <span class="bokeh"></span>
+    <span class="bokeh"></span>
+    <span class="bokeh"></span>
+  </div>
+
+  <main class="stage">
+    <div class="env-layer envelope-back-layer" id="envBackLayer" aria-hidden="true">
+      <div class="env-back"></div>
+    </div>
+
+    <section class="invitation-card" id="invitationCard" aria-label="2026 전남대학교 송년음악회 초대장">
+      <div class="card-face face-front" id="faceFront">
+        <img id="frontDesignImg" class="design-img" alt="초대장 앞면" />
+
+        <div class="front-form-overlay">
+          <form class="rsvp-form" id="rsvpForm" autocomplete="off">
+            <div class="table-vignette-wrap">
+              <table class="rsvp-table">
+                <colgroup>
+                  <col class="col-label" />
+                  <col class="col-input" />
+                </colgroup>
+                <tbody>
+                  <tr>
+                    <th scope="row"><label for="guestName">이름</label></th>
+                    <td>
+                      <div class="input-scale-box">
+                        <input
+                          type="text"
+                          id="guestName"
+                          class="cell-input"
+                          placeholder="성함 입력"
+                          required
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><label for="guestPhone4">전화번호 뒷자리</label></th>
+                    <td>
+                      <div class="input-scale-box">
+                        <input
+                          type="tel"
+                          id="guestPhone4"
+                          class="cell-input"
+                          inputmode="numeric"
+                          maxlength="4"
+                          pattern="[0-9]{4}"
+                          placeholder="숫자 4자리"
+                          required
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><label for="ticketCount">신청 매수</label></th>
+                    <td>
+                      <div class="stepper">
+                        <button type="button" class="step-btn" id="minusBtn" aria-label="매수 감소">−</button>
+                        <div class="ticket-scale-box">
+                          <input
+                            type="number"
+                            id="ticketCount"
+                            class="ticket-input"
+                            value="1"
+                            min="1"
+                            max="10"
+                            readonly
+                          />
+                        </div>
+                        <button type="button" class="step-btn" id="plusBtn" aria-label="매수 증가">+</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">참석 신청하기</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card-face face-back" id="faceBack">
+        <img id="backDesignImg" class="design-img" alt="초대장 뒷면" />
+
+        <div class="back-summary-overlay">
+          <div class="summary-row">
+            <span class="summary-label">이름</span>
+            <span class="summary-value" id="summaryName">-</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">전화번호 뒷자리</span>
+            <span class="summary-value" id="summaryPhone4">-</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">신청 매수</span>
+            <span class="summary-value" id="summaryTickets">-</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="env-layer envelope-front-layer" aria-hidden="true">
+      <div class="env-pocket">
+        <div class="env-bottom-fold"></div>
+      </div>
+    </div>
+
+    <div class="env-layer envelope-flap-layer" aria-hidden="true">
+      <div class="env-flap">
+        <div class="env-flap-shape"></div>
+      </div>
+      <div class="wax-seal">
+        <img src="./seal-logo.png" alt="seal logo" onerror="this.style.display='none'" />
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const FRONT_IMAGE_BASE = './invitation-front';
+    const BACK_IMAGE_BASE = './invitation-back';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwUr0HLqTCeuBuod6BWhsO7u3KXo1LyoftKnsz9ugX6C7TpHLKmSgz0WmWDhXln10goWA/exec';
+
+    const rootStyle = document.documentElement.style;
+    const cardEl = document.getElementById('invitationCard');
+    const envBackEl = document.getElementById('envBackLayer');
+    const faceFrontEl = document.getElementById('faceFront');
+    const faceBackEl = document.getElementById('faceBack');
+    const frontImgEl = document.getElementById('frontDesignImg');
+    const backImgEl = document.getElementById('backDesignImg');
+    const rsvpForm = document.getElementById('rsvpForm');
+    const guestNameInput = document.getElementById('guestName');
+    const phone4Input = document.getElementById('guestPhone4');
+    const ticketInput = document.getElementById('ticketCount');
+    const submitBtn = document.getElementById('submitBtn');
+    const summaryNameEl = document.getElementById('summaryName');
+    const summaryPhone4El = document.getElementById('summaryPhone4');
+    const summaryTicketsEl = document.getElementById('summaryTickets');
+
+    let lastWidth = window.innerWidth;
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+
+    function updateViewportHeight() {
+      rootStyle.setProperty('--app-height', `${window.innerHeight}px`);
+    }
+
+    updateViewportHeight();
+
+    window.addEventListener('resize', () => {
+      if (!isCoarsePointer || window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth;
+        updateViewportHeight();
+      }
+      syncCardEnvelopeMetrics();
+    });
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        lastWidth = window.innerWidth;
+        updateViewportHeight();
+        syncCardEnvelopeMetrics();
+      }, 150);
+    });
+
+    function syncUiScale() {
+      const cardW = cardEl.offsetWidth;
+      if (!cardW) return;
+
+      const uiScale = cardW / 360;
+      const frontScaleRatio = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--front-scale-ratio')) || 1;
+      const desiredInputFont = 12.5 * uiScale * frontScaleRatio;
+
+      rootStyle.setProperty('--ui-scale', uiScale.toFixed(4));
+
+      if (desiredInputFont >= 16) {
+        rootStyle.setProperty('--input-font-size', `${desiredInputFont.toFixed(2)}px`);
+        rootStyle.setProperty('--input-scale', '1');
+        rootStyle.setProperty('--input-inv-scale', '100%');
+      } else {
+        const scale = desiredInputFont / 16;
+        const invPercent = (16 / desiredInputFont) * 100;
+        rootStyle.setProperty('--input-font-size', '16px');
+        rootStyle.setProperty('--input-scale', scale.toFixed(4));
+        rootStyle.setProperty('--input-inv-scale', `${invPercent.toFixed(2)}%`);
+      }
+    }
+
+    function syncCardEnvelopeMetrics() {
+      syncUiScale();
+
+      const cardW = cardEl.offsetWidth;
+      const cardH = cardEl.offsetHeight;
+      const envW = envBackEl.offsetWidth;
+      const envH = envBackEl.offsetHeight;
+      if (!cardW || !cardH || !envW || !envH) return;
+
+      const smallScale = Math.min(0.82, (envW * 0.86) / cardW);
+      const scaledH = cardH * smallScale;
+      const envTop = -envH / 2;
+      const envBottomLimit = envH / 2 - 3;
+
+      const topInside = envTop + 16;
+      const yInside = topInside + scaledH / 2;
+      const bottomInside = yInside + scaledH / 2;
+      const clipInside = Math.max(0, Math.min(92, ((bottomInside - envBottomLimit) / scaledH) * 100));
+
+      const slideDistance = Math.min(scaledH * 0.5, envH * 0.85);
+      const minTopOnScreen = -window.innerHeight * 0.44;
+      const topExtract = Math.max(minTopOnScreen, envTop - slideDistance);
+      const yExtract = topExtract + scaledH / 2;
+      const bottomExtract = yExtract + scaledH / 2;
+      const clipExtract = Math.max(0, Math.min(92, ((bottomExtract - envBottomLimit) / scaledH) * 100));
+
+      rootStyle.setProperty('--card-small-scale', smallScale.toFixed(4));
+      rootStyle.setProperty('--y-inside', `${yInside.toFixed(1)}px`);
+      rootStyle.setProperty('--clip-inside', `${clipInside.toFixed(2)}%`);
+      rootStyle.setProperty('--y-extract', `${yExtract.toFixed(1)}px`);
+      rootStyle.setProperty('--clip-extract', `${clipExtract.toFixed(2)}%`);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => syncCardEnvelopeMetrics()).observe(cardEl);
+    }
+
+    function loadDesignImage(basePath, imgElement, wrapperElement, updateCardRatio) {
+      return new Promise((resolve) => {
+        const candidates = ['.png', '.jpg', '.jpeg', '.webp'].map((ext) => `${basePath}${ext}`);
+        let idx = 0;
+
+        function tryNext() {
+          if (idx >= candidates.length) {
+            wrapperElement.classList.remove('has-image');
+            syncCardEnvelopeMetrics();
+            resolve();
+            return;
+          }
+
+          const src = candidates[idx++];
+          imgElement.onload = () => {
+            if (updateCardRatio && imgElement.naturalHeight > 0) {
+              const ratio = imgElement.naturalWidth / imgElement.naturalHeight;
+              if (ratio > 0) {
+                rootStyle.setProperty('--card-ratio', ratio.toFixed(4));
+              }
+            }
+            wrapperElement.classList.add('has-image');
+            syncCardEnvelopeMetrics();
+            resolve();
+          };
+          imgElement.onerror = tryNext;
+          imgElement.src = src;
+        }
+
+        tryNext();
+      });
+    }
+
+    function playEnvelopeAnimation() {
+      document.body.classList.add('no-transition');
+      syncCardEnvelopeMetrics();
+      void document.body.offsetWidth;
+      document.body.classList.remove('no-transition');
+
+      setTimeout(() => document.body.classList.add('step-ready'), 100);
+      setTimeout(() => document.body.classList.add('step-open'), 450);
+      setTimeout(() => document.body.classList.add('step-flap-behind'), 1000);
+      setTimeout(() => document.body.classList.add('step-extract'), 1450);
+      setTimeout(() => document.body.classList.add('step-env-hide'), 2650);
+      setTimeout(() => document.body.classList.add('step-expand'), 2800);
+    }
+
+    let animationStarted = false;
+    function startOnce() {
+      if (animationStarted) return;
+      animationStarted = true;
+      playEnvelopeAnimation();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncCardEnvelopeMetrics();
+      const frontReady = loadDesignImage(FRONT_IMAGE_BASE, frontImgEl, faceFrontEl, true);
+      loadDesignImage(BACK_IMAGE_BASE, backImgEl, faceBackEl, false);
+      frontReady.then(startOnce);
+      setTimeout(startOnce, 600);
+    });
+
+    phone4Input.addEventListener('input', () => {
+      phone4Input.value = phone4Input.value.replace(/\D/g, '').slice(0, 4);
+    });
+
+    document.getElementById('minusBtn').addEventListener('click', () => {
+      const val = parseInt(ticketInput.value, 10) || 1;
+      if (val > 1) ticketInput.value = val - 1;
+    });
+
+    document.getElementById('plusBtn').addEventListener('click', () => {
+      const val = parseInt(ticketInput.value, 10) || 1;
+      if (val < 10) ticketInput.value = val + 1;
+    });
+
+    rsvpForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = guestNameInput.value.trim();
+      const phoneLast4 = phone4Input.value.trim();
+      const tickets = parseInt(ticketInput.value, 10) || 1;
+
+      if (!name) {
+        guestNameInput.focus();
+        return;
+      }
+
+      if (!/^\d{4}$/.test(phoneLast4)) {
+        alert('전화번호 뒷 4자리를 숫자로 정확히 입력해 주세요.');
+        phone4Input.focus();
+        return;
+      }
+
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const payload = {
+        name,
+        phoneLast4,
+        tickets,
+        submittedAt: new Date().toLocaleString('ko-KR')
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '전송 중...';
+
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        summaryNameEl.textContent = payload.name;
+        summaryPhone4El.textContent = payload.phoneLast4;
+        summaryTicketsEl.textContent = `${payload.tickets}매`;
+        cardEl.classList.add('is-submitted');
+      } catch (err) {
+        alert('전송 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '참석 신청하기';
+      }
+    });
+  </script>
+</body>
+</html>
